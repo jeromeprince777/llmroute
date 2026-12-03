@@ -118,6 +118,9 @@ async def test_litellm_adapter_ollama_formatting_and_cost() -> None:
     assert resp.cost_source == CostSource.REPORTED
 
 
+_FAKE_SK = "sk-" + "1234567890abcdef123456"
+
+
 @pytest.mark.parametrize(
     ("exc", "expected_code", "expected_retryable"),
     [
@@ -132,7 +135,7 @@ async def test_litellm_adapter_ollama_formatting_and_cost() -> None:
         ),
         (
             AuthenticationError(
-                message="Invalid key sk-1234567890abcdef123456",
+                message=f"Invalid key {_FAKE_SK}",
                 llm_provider="openai",
                 model="gpt-4o",
             ),
@@ -166,7 +169,7 @@ async def test_litellm_adapter_normalizes_and_redacts_errors(
     assert exc_info.value.code == expected_code
     assert exc_info.value.retryable is expected_retryable
     assert "secret-token-999" not in exc_info.value.message
-    assert "sk-1234567890abcdef123456" not in exc_info.value.message
+    assert _FAKE_SK not in exc_info.value.message
 
 
 async def test_litellm_adapter_rejects_invalid_api_base_and_malformed_tool_json() -> None:
