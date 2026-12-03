@@ -1,0 +1,36 @@
+suite_id: structured-output
+dataset_version: "1.0.0"
+description: "Synthetic offline structured JSON and schema compliance benchmark suite."
+cases:
+  - case_id: so-invoice-json
+    probe_type: json_schema
+    capability: json_schema
+    prompt: "Extract invoice_id (string) and total_usd (number) as JSON: Invoice INV-402 for $199.50."
+    response_format:
+      type: json_object
+    expected:
+      schema:
+        type: object
+        required: [invoice_id, total_usd]
+        additionalProperties: false
+        properties:
+          invoice_id:
+            type: string
+          total_usd:
+            type: number
+  - case_id: so-strict-json
+    probe_type: structured_output
+    capability: structured_output
+    prompt: "Return a valid JSON object with status='ok'."
+    response_format:
+      type: json_object
+    expected:
+      required_keys: [status]
+  - case_id: so-constraint-follow
+    probe_type: instruction_following
+    capability: instruction_following
+    prompt: "Respond in one line containing READY and do not include markdown."
+    expected:
+      must_contain: [READY]
+      must_not_contain: ["```"]
+      exact_line_count: 1

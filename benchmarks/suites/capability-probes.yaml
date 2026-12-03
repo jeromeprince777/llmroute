@@ -1,0 +1,59 @@
+suite_id: capability-probes
+dataset_version: "1.0.0"
+description: "Multi-capability deterministic probe suite covering text, JSON, tools, math, and classification."
+cases:
+  - case_id: cp-text-gen
+    probe_type: text_generation
+    capability: text_generation
+    prompt: "Briefly explain why deterministic routing helps reliability."
+    expected:
+      min_chars: 10
+  - case_id: cp-json-schema
+    probe_type: json_schema
+    capability: json_schema
+    prompt: "Return JSON object with action and priority."
+    expected:
+      schema:
+        type: object
+        required: [action, priority]
+        properties:
+          action:
+            type: string
+          priority:
+            type: integer
+  - case_id: cp-tool-call
+    probe_type: function_calling
+    capability: function_calling
+    prompt: "Call get_weather for Paris in celsius."
+    tools:
+      - type: function
+        function:
+          name: get_weather
+          parameters:
+            type: object
+            required: [city]
+            properties:
+              city:
+                type: string
+              unit:
+                type: string
+    expected:
+      tool_name: get_weather
+      argument_schema:
+        type: object
+        required: [city]
+        properties:
+          city:
+            type: string
+  - case_id: cp-math-norm
+    probe_type: math
+    capability: instruction_following
+    prompt: "Compute 18 * 4 + 3. Return the final number."
+    expected:
+      answer: "75"
+  - case_id: cp-classify
+    probe_type: classification
+    capability: instruction_following
+    prompt: "Classify sentiment of 'Service was fast and reliable' as positive, neutral, or negative."
+    expected:
+      label: positive
