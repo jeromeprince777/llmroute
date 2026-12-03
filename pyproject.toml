@@ -1,0 +1,108 @@
+[project]
+name = "llmroute"
+version = "0.1.0"
+description = "Evidence-based LLM routing engine powered by LiteLLM with capability verification, cost/latency policy ranking, and explainable traces."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+authors = [
+    { name = "Jerome Prince" },
+]
+keywords = ["llm", "routing", "litellm", "benchmarking", "ai-infrastructure", "fastapi"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "alembic>=1.14.0,<2.0.0",
+    "fastapi>=0.115.0,<1.0.0",
+    "httpx>=0.27.0,<1.0.0",
+    "jsonschema>=4.23.0,<5.0.0",
+    "litellm>=1.60.0,<2.0.0",
+    "opentelemetry-api>=1.29.0,<2.0.0",
+    "opentelemetry-sdk>=1.29.0,<2.0.0",
+    "pydantic>=2.10.0,<3.0.0",
+    "pydantic-settings>=2.7.0,<3.0.0",
+    "pyyaml>=6.0.2,<7.0.0",
+    "rich>=13.9.0,<16.0.0",
+    "sqlalchemy>=2.0.36,<3.0.0",
+    "typer>=0.15.0,<1.0.0",
+    "uvicorn>=0.34.0,<1.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/jeromeprince777/llmroute"
+Repository = "https://github.com/jeromeprince777/llmroute"
+Issues = "https://github.com/jeromeprince777/llmroute/issues"
+
+[project.scripts]
+llmroute = "llmroute.cli:app"
+
+[dependency-groups]
+dev = [
+    "pip-audit>=2.8.0,<3.0.0",
+    "pyright>=1.1.390,<2.0.0",
+    "pytest>=8.3.0,<10.0.0",
+    "pytest-asyncio>=0.25.0,<2.0.0",
+    "pytest-cov>=6.0.0,<8.0.0",
+    "ruff>=0.9.0,<1.0.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llmroute"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "S",
+    "SIM",
+    "RUF",
+]
+ignore = [
+    "S101", # Allow assert in tests (scoped below) and runtime invariants where appropriate
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "live: opt-in tests requiring live external LLM provider credentials",
+]
+addopts = "-m 'not live'"
+
+[tool.coverage.run]
+source = ["llmroute"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

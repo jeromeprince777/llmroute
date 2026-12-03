@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in LLMRoute
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the bug and observed vs expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal commands, configuration (with secrets redacted), or test case.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, llmroute version.
+    validations:
+      required: true

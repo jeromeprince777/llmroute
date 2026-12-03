@@ -1,0 +1,110 @@
+# Example LLMRoute Configuration
+# Never place literal API keys in this file; reference environment variable names only.
+
+models:
+  - model_id: gpt-4o-mini
+    provider: mock
+    deployment_id: mock-fast-json
+    api_key_env: null
+    context_window: 128000
+    max_output_tokens: 16384
+    pricing:
+      input_per_1m_tokens_usd: 0.15
+      output_per_1m_tokens_usd: 0.60
+    declared_capabilities:
+      text_generation: true
+      instruction_following: true
+      structured_output: true
+      json_schema: true
+      function_calling: true
+    verified_capabilities:
+      text_generation: true
+      instruction_following: true
+      structured_output: true
+      json_schema: true
+      function_calling: true
+    benchmark_scores:
+      structured_extraction: 0.94
+      general_qa: 0.89
+    latency_stats:
+      median_ms: 420.0
+      p95_ms: 780.0
+    reliability_stats:
+      success_rate: 0.995
+      sample_size: 25
+    last_verified_at: "2026-12-01T00:00:00Z"
+    enabled: true
+
+  - model_id: gpt-4o
+    provider: openai
+    deployment_id: openai-gpt-4o-primary
+    api_key_env: OPENAI_API_KEY
+    context_window: 128000
+    max_output_tokens: 16384
+    pricing:
+      input_per_1m_tokens_usd: 2.50
+      output_per_1m_tokens_usd: 10.00
+    declared_capabilities:
+      text_generation: true
+      instruction_following: true
+      structured_output: true
+      json_schema: true
+      function_calling: true
+    verified_capabilities:
+      text_generation: unknown
+      instruction_following: unknown
+      structured_output: unknown
+      json_schema: unknown
+      function_calling: unknown
+    benchmark_scores: {}
+    latency_stats: {}
+    reliability_stats: {}
+    last_verified_at: null
+    enabled: true
+
+  - model_id: llama3.2:3b
+    provider: ollama
+    deployment_id: local-ollama-llama32
+    api_key_env: null
+    api_base_env: OLLAMA_API_BASE
+    context_window: 131072
+    max_output_tokens: 8192
+    pricing:
+      input_per_1m_tokens_usd: 0.0
+      output_per_1m_tokens_usd: 0.0
+    declared_capabilities:
+      text_generation: true
+      instruction_following: true
+      structured_output: true
+      json_schema: false
+      function_calling: false
+    verified_capabilities:
+      text_generation: unknown
+      instruction_following: unknown
+      structured_output: unknown
+      json_schema: unknown
+      function_calling: unknown
+    benchmark_scores: {}
+    latency_stats: {}
+    reliability_stats: {}
+    last_verified_at: null
+    enabled: true
+
+policies:
+  structured_extraction:
+    required_capabilities:
+      - structured_output
+      - json_schema
+    minimum_quality: 0.90
+    estimated_request_budget_usd: 0.02
+    benchmark_max_age_hours: 168
+    minimum_benchmark_samples: 10
+    strategy: balanced
+    weights:
+      quality: 0.40
+      cost: 0.30
+      latency: 0.20
+      reliability: 0.10
+    max_attempts: 3
+    timeout_seconds: 30
+    allow_unverified_models: false
