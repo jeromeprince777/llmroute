@@ -1,5 +1,5 @@
 [project]
-name = "llmroute"
+name = "llmroute-ai"
 version = "0.1.0"
 description = "Evidence-based LLM routing engine powered by LiteLLM with capability verification, cost/latency policy ranking, and explainable traces."
 readme = "README.md"

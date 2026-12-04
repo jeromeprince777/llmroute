@@ -48,10 +48,12 @@ uv run llmroute --version
 uv run llmroute demo
 ```
 
-Or install from a built wheel in a clean environment:
+Or install from PyPI / a built wheel in a clean environment:
 
 ```bash
-pip install dist/llmroute-0.1.0-py3-none-any.whl
+pip install llmroute-ai
+# Or from local wheel:
+pip install dist/llmroute_ai-0.1.0-py3-none-any.whl
 llmroute --version
 llmroute demo
 ```
