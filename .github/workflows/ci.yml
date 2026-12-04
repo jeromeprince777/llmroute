@@ -50,3 +50,13 @@ jobs:
 
       - name: Build wheel and sdist
         run: uv build
+
+  docker-build:
+    name: Docker Image Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build container image
+        run: docker build -t llmroute:ci .

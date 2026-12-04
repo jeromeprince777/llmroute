@@ -1,0 +1,31 @@
+services:
+  llmroute:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      LLMROUTE_DATABASE_URL: "sqlite:////data/llmroute.db"
+      LLMROUTE_CONFIG_PATH: "/app/config.example.yaml"
+      LLMROUTE_LOG_RAW_PROMPTS: "false"
+      LLMROUTE_ALLOW_PAID_BENCHMARKS: "false"
+      # Set LLMROUTE_API_KEY in .env when exposing beyond localhost
+    volumes:
+      - llmroute_data:/data
+      - ./config.example.yaml:/app/config.example.yaml:ro
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Optional distributed state (P2); core LLMRoute runs without Redis.
+  redis:
+    image: redis:7-alpine
+    profiles: ["distributed"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  llmroute_data:

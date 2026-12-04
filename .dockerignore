@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+.pytest_cache
+.ruff_cache
+.coverage
+dist
+build
+tests
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+__pycache__
+*.pyc
