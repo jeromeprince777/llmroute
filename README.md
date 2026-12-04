@@ -7,21 +7,21 @@ LLMRoute selects models using application-specific benchmarks, empirically verif
 ## Problem Statement
 
 Teams integrating multiple LLM providers run into recurring reliability and cost problems:
-- Provider APIs and capability behavior vary inconsistently across vendors and versions.
-- Provider marketing claims (such as JSON Schema compliance or tool-calling reliability) do not always hold up on application-specific payloads.
-- Expensive frontier models are often used for structured tasks that cheaper or local models handle reliably.
-- Upstream model updates can introduce silent regressions.
-- Generic proxy routers make selection and fallback behavior hard to inspect, reproduce, or audit—sometimes silently falling back to models that lack mandatory capabilities.
+- Provider APIs and capability behavior vary inconsistently across vendors and model versions.
+- Provider marketing claims (such as JSON Schema compliance or tool calling) do not always hold up on application payloads.
+- Expensive frontier models are frequently used for structured tasks that cheaper or local models handle reliably.
+- Upstream model updates can introduce silent capability or latency regressions.
+- Generic proxy routers make selection difficult to inspect and can silently fall back to models that lack mandatory request capabilities.
 
-## How LLMRoute Differs
+## Project Differentiation
 
 LLMRoute is **not** a generic LiteLLM Proxy clone or a black-box preference router like LMSYS RouteLLM.
 
 | System | Primary Mechanism | LLMRoute Differentiation |
 |---|---|---|
-| **LiteLLM Proxy** | Multi-provider API translation, load balancing, static fallbacks | LLMRoute uses LiteLLM as its execution adapter while adding empirical capability verification, strict policy filtering, and per-candidate explanation traces. |
-| **LMSYS RouteLLM** | Learned classifiers on Chatbot Arena preference pairs | LLMRoute uses deterministic, inspectable policies and application-specific probes (JSON Schema, tool arguments, budgets) instead of black-box chat preference scores. |
-| **Gateway / Semantic Routers** | Static traffic splits or embedding intent routing | LLMRoute verifies actual model capabilities before routing and preserves mandatory capabilities during fallback. |
+| **LiteLLM Proxy** | Multi-provider API translation, load balancing, static fallbacks | LLMRoute uses LiteLLM as its execution adapter while owning empirical capability verification, strict 2-stage policy filtering, and per-candidate explanation traces. |
+| **LMSYS RouteLLM** | Learned classifiers on Chatbot Arena preference pairs | LLMRoute uses deterministic, inspectable policies and application-specific probes (JSON Schema, tool arguments, budgets) rather than black-box chat preference scores. |
+| **Gateway / Semantic Routers** | Static traffic splits or embedding intent routing | LLMRoute verifies actual model capabilities before routing and preserves all mandatory constraints during fallback. |
 
 See [ADR-001](docs/decisions/ADR-001-differentiation-and-architecture.md) for the full comparative analysis.
 
@@ -37,32 +37,182 @@ flowchart LR
     S5 --> S4
 ```
 
-## Quick Start (Development)
+## Installation & Quick Start
 
-Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/).
+Requires Python 3.12+.
 
 ```bash
+# Development setup with uv
 uv sync --locked
 uv run llmroute --version
-uv run pytest --cov=llmroute
+uv run llmroute demo
 ```
 
-> **Note:** LLMRoute v0.1.0 is currently under active sprint development. Core registry, provider adapters, benchmarking, routing engine, FastAPI gateway, and the offline `llmroute demo` are tracked in the [v0.1.0 milestone](https://github.com/jeromeprince777/llmroute/milestone/1).
+Or install from a built wheel in a clean environment:
+
+```bash
+pip install dist/llmroute-0.1.0-py3-none-any.whl
+llmroute --version
+llmroute demo
+```
+
+## Offline Demo
+
+Run a complete deterministic routing, fallback, and baseline comparison demo without any API keys or external network calls:
+
+```text
+$ llmroute demo
+┌───────────────────────── [SIMULATED OFFLINE DEMO] ──────────────────────────┐
+│ All inference and benchmark metrics below use deterministic                 │
+│ MockProviderAdapter fixtures.                                               │
+│ Simulated results do NOT represent live commercial LLM performance.         │
+└─────────────────────────────────────────────────────────────────────────────┘
+Stage 1-3 Winner: mock-fast-json
+Explanation: Selected 'mock-fast-json' (mock/gpt-4o-mini); under policy
+'structured_extraction' (strategy=balanced, score=0.6000);
+estimated_cost=$0.000192; quality=0.950 (suite=structured_extraction);
+median_latency=95.0ms; reliability=0.995 (n=25); out of 2 eligible and 2
+rejected candidate(s). Note: benchmark scores reflect recorded suite
+evaluations, not guaranteed correctness on unseen prompts.
+                              Rejected Candidates
+┌───────────────────┬───────────────────┬─────────────────────────────────────┐
+│ Deployment ID     │ Stage             │ Reason                              │
+├───────────────────┼───────────────────┼─────────────────────────────────────┤
+│ openai-unverified │ stage_1_candidate │ missing_capability: Missing         │
+│                   │                   │ required verified capabilities:     │
+│                   │                   │ structured_output, json_schema.     │
+│ mock-no-schema    │ stage_1_candidate │ missing_capability: Missing         │
+│                   │                   │ required verified capabilities:     │
+│                   │                   │ json_schema.                        │
+└───────────────────┴───────────────────┴─────────────────────────────────────┘
+Stage 5 Fallback Recovery: attempted ['mock-fast-json', 'mock-premium-json'] ->
+succeeded on mock-premium-json with output {"invoice_id": "INV-402",
+"total_usd": 199.5}
+```
+
+## Supported Providers
+
+- **Cloud & Hosted Providers (via LiteLLM)**: OpenAI, Anthropic, Google Gemini, Azure OpenAI, and other LiteLLM-supported backends configured by environment variable name (`api_key_env`).
+- **Local Models (Ollama)**: Configured with `provider: ollama` and `api_base_env: OLLAMA_API_BASE`.
+- **Offline Mock Adapter (`MockProviderAdapter`)**: Deterministic scenario adapter used by `llmroute demo`, CI, and offline contract tests.
+
+## Model Registry Example
+
+```yaml
+models:
+  - model_id: gpt-4o-mini
+    provider: mock
+    deployment_id: mock-fast-json
+    api_key_env: null
+    context_window: 128000
+    max_output_tokens: 16384
+    pricing:
+      input_per_1m_tokens_usd: 0.15
+      output_per_1m_tokens_usd: 0.60
+    declared_capabilities:
+      structured_output: true
+      json_schema: true
+    verified_capabilities:
+      structured_output: true
+      json_schema: true
+    benchmark_scores:
+      structured_extraction: 0.94
+    latency_stats:
+      median_ms: 420.0
+      p95_ms: 780.0
+    reliability_stats:
+      success_rate: 0.995
+      sample_size: 25
+    last_verified_at: "2026-12-01T00:00:00Z"
+    enabled: true
+```
+
+See [config.example.yaml](config.example.yaml) for a multi-provider configuration with cloud and local Ollama examples.
+
+## Routing Policy Example
+
+```yaml
+policies:
+  structured_extraction:
+    required_capabilities:
+      - structured_output
+      - json_schema
+    minimum_quality: 0.90
+    estimated_request_budget_usd: 0.02
+    benchmark_max_age_hours: 168
+    minimum_benchmark_samples: 10
+    strategy: balanced
+    weights:
+      quality: 0.40
+      cost: 0.30
+      latency: 0.20
+      reliability: 0.10
+    max_attempts: 3
+    timeout_seconds: 30
+    allow_unverified_models: false
+```
+
+## Benchmark Methodology & Simulated Baseline Results
+
+LLMRoute evaluates models with deterministic validators (JSON parsing, `jsonschema` validation, tool-call argument schemas, instruction constraints, normalized math, and labeled classification) without executing model-generated code. Results are labeled `simulated`, `estimated`, or `live`.
+
+Observed **simulated** comparison from `llmroute demo` (`structured-output v1.0.0`, `MockProviderAdapter` fixtures):
+
+| Strategy | Success Rate | JSON Validity | Est. Cost (USD) | Median Latency (ms) | Violations |
+|---|---:|---:|---:|---:|---:|
+| `cheapest_eligible` | 100.0% | 100.0% | $0.000135 | 95.0 | 0 |
+| `highest_scoring_eligible` | 100.0% | 100.0% | $0.002250 | 340.0 | 0 |
+| `fastest_eligible` | 100.0% | 100.0% | $0.000135 | 95.0 | 0 |
+| `llmroute_balanced` | 100.0% | 100.0% | $0.000135 | 95.0 | 0 |
+
+*(Note: Measured on synthetic mock fixtures to verify deterministic policy behavior; live model performance depends on target provider deployments and benchmark suites.)*
+
+## API Examples
+
+Start the local server (binds to `127.0.0.1:8000` by default):
+
+```bash
+uv run llmroute serve
+```
+
+Preview a route and inspect its trace:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/v1/route \
+  -H "Content-Type: application/json" \
+  -d '{"policy": "structured_extraction"}'
+
+curl -s -X POST http://127.0.0.1:8000/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "policy:structured_extraction",
+    "messages": [{"role": "user", "content": "Extract invoice INV-402"}],
+    "response_format": {"type": "json_object"}
+  }'
+```
+
+See [docs/api.md](docs/api.md) for all endpoints and supported vs. rejected OpenAI parameters.
 
 ## Security Model
 
-- Credentials are referenced by environment variable name only (`api_key_env`), never committed or logged.
-- Raw prompt and response logging is disabled by default.
-- Benchmark evaluators are deterministic and never execute model-generated code.
-- Paid provider benchmarks require explicit operator authorization.
+- **Credential Isolation**: API keys are referenced strictly by environment variable name (`api_key_env`) and rejected if literal secret prefixes are supplied.
+- **Redaction & Privacy**: Authorization headers and secret patterns are redacted in errors/logs; raw prompts and responses are omitted from logs and SQLite traces by default.
+- **SSRF & Input Guards**: Client-supplied `api_base`/`base_url` parameters and link-local/metadata hosts (`169.254.*`, `metadata.google.internal`) are blocked; payloads exceeding `LLMROUTE_MAX_REQUEST_BYTES` return HTTP `413`.
+- **Paid Run Guard**: Live/billable benchmarks require explicit authorization flags (`--authorize-live`, `--authorize-paid`).
+- **Safe Server Defaults**: Server binds to `127.0.0.1` by default and supports optional `LLMROUTE_API_KEY` bearer authentication.
 
-See [docs/security.md](docs/security.md) and [SECURITY.md](SECURITY.md) for details.
+See [docs/security.md](docs/security.md) and [SECURITY.md](SECURITY.md).
+
+## Known Limitations
+
+- Streaming SSE responses (`stream=true`) and `n > 1` are unsupported in `v0.1.0` and rejected with HTTP `422`.
+- Provider billing and ambiguous network failures prevent an absolute spending guarantee; request budgets act as deterministic pre-attempt caps.
+- Docker container builds are validated in GitHub Actions (`ubuntu-latest`); local Docker runtime testing requires Docker installed on the host.
 
 ## Roadmap
 
-- **P0 (v0.1.0 Core MVP)**: Model registry, LiteLLM + deterministic mock adapters, capability probes, two-stage policy filtering, explainable ranking, capability-aware fallback, FastAPI gateway, Typer CLI, offline demo.
-- **P1 (v0.1.0 Extended MVP)**: OpenAI-compatible chat completions subset, Ollama integration, SQLite benchmark/trace history, regression detection, Docker packaging, OpenTelemetry metrics.
-- **P2 (Post-v0.1.0)**: Web dashboard, Redis distributed state, Prometheus/Grafana templates, adaptive feedback routing, streaming, MCP server.
+- **v0.1.0 (Completed P0 + Core P1)**: Model registry, LiteLLM & mock adapters, deterministic capability benchmarks, SQLite + Alembic storage, 5-stage filtering/ranking/fallback, FastAPI gateway & OpenAI subset, Typer CLI & offline demo, regression detection & baselines, OpenTelemetry & redacted logging, Docker packaging.
+- **P2 (Future)**: Web dashboard, Redis distributed routing state, Prometheus/Grafana templates, adaptive production feedback routing, SSE streaming, MCP server, custom benchmark plugins, multi-tenant gateway.
 
 ## Contributing & License
 
