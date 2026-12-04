@@ -1,8 +1,18 @@
 # LLMRoute
 
+[![PyPI version](https://img.shields.io/pypi/v/llmroute-ai)](https://pypi.org/project/llmroute-ai/)
+[![CI](https://github.com/jeromeprince777/llmroute/actions/workflows/ci.yml/badge.svg)](https://github.com/jeromeprince777/llmroute/actions/workflows/ci.yml)
+[![Security](https://github.com/jeromeprince777/llmroute/actions/workflows/security.yml/badge.svg)](https://github.com/jeromeprince777/llmroute/actions/workflows/security.yml)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **Evidence-based LLM routing engine powered by LiteLLM.**
 
 LLMRoute selects models using application-specific benchmarks, empirically verified capabilities, estimated inference cost, latency, and reliability—explaining *why* a model was selected, *why* alternatives were rejected, and *which* benchmark evidence supports the decision.
+
+- **PyPI package:** [`llmroute-ai`](https://pypi.org/project/llmroute-ai/) (`v0.1.0`)
+- **Python module & CLI:** `import llmroute` / `llmroute`
+- **Repository:** https://github.com/jeromeprince777/llmroute
 
 ## Problem Statement
 
@@ -37,25 +47,35 @@ flowchart LR
     S5 --> S4
 ```
 
+See [docs/architecture.md](docs/architecture.md) and [docs/routing.md](docs/routing.md) for module responsibilities and the 5-stage pipeline specification.
+
 ## Installation & Quick Start
 
 Requires Python 3.12+.
 
+### From PyPI
+
 ```bash
-# Development setup with uv
+pip install llmroute-ai
+llmroute --version
+llmroute demo
+```
+
+### With `uv` (From Source)
+
+```bash
+git clone https://github.com/jeromeprince777/llmroute.git
+cd llmroute
 uv sync --locked
 uv run llmroute --version
 uv run llmroute demo
 ```
 
-Or install from PyPI / a built wheel in a clean environment:
+### With Docker Compose
 
 ```bash
-pip install llmroute-ai
-# Or from local wheel:
-pip install dist/llmroute_ai-0.1.0-py3-none-any.whl
-llmroute --version
-llmroute demo
+docker compose up --build
+# Gateway binds to 127.0.0.1:8000 with SQLite persistence
 ```
 
 ## Offline Demo
@@ -90,6 +110,28 @@ evaluations, not guaranteed correctness on unseen prompts.
 Stage 5 Fallback Recovery: attempted ['mock-fast-json', 'mock-premium-json'] ->
 succeeded on mock-premium-json with output {"invoice_id": "INV-402",
 "total_usd": 199.5}
+```
+
+## CLI Commands
+
+```bash
+llmroute --help
+llmroute --version
+
+llmroute models list
+llmroute models inspect mock-fast-json
+
+llmroute benchmark run --suite structured-output
+llmroute benchmark compare RUN_A RUN_B
+
+llmroute route --policy structured_extraction --dry-run
+llmroute route --policy structured_extraction
+
+llmroute report export --format json
+llmroute report export --format markdown
+
+llmroute serve
+llmroute demo
 ```
 
 ## Supported Providers
@@ -158,7 +200,7 @@ policies:
 
 LLMRoute evaluates models with deterministic validators (JSON parsing, `jsonschema` validation, tool-call argument schemas, instruction constraints, normalized math, and labeled classification) without executing model-generated code. Results are labeled `simulated`, `estimated`, or `live`.
 
-Observed **simulated** comparison from `llmroute demo` (`structured-output v1.0.0`, `MockProviderAdapter` fixtures):
+Observed **simulated** comparison from `llmroute demo` and [examples/offline_baseline_report.py](examples/offline_baseline_report.py) (`structured-output v1.0.0`, `MockProviderAdapter` fixtures):
 
 | Strategy | Success Rate | JSON Validity | Est. Cost (USD) | Median Latency (ms) | Violations |
 |---|---:|---:|---:|---:|---:|
@@ -167,17 +209,17 @@ Observed **simulated** comparison from `llmroute demo` (`structured-output v1.0.
 | `fastest_eligible` | 100.0% | 100.0% | $0.000135 | 95.0 | 0 |
 | `llmroute_balanced` | 100.0% | 100.0% | $0.000135 | 95.0 | 0 |
 
-*(Note: Measured on synthetic mock fixtures to verify deterministic policy behavior; live model performance depends on target provider deployments and benchmark suites.)*
+*(Note: Measured on synthetic mock fixtures to verify deterministic policy behavior; live model performance depends on target provider deployments and benchmark suites. See [docs/benchmarking.md](docs/benchmarking.md).)*
 
 ## API Examples
 
 Start the local server (binds to `127.0.0.1:8000` by default):
 
 ```bash
-uv run llmroute serve
+llmroute serve
 ```
 
-Preview a route and inspect its trace:
+Preview a route and execute routed inference:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/v1/route \
@@ -213,8 +255,8 @@ See [docs/security.md](docs/security.md) and [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-- **v0.1.0 (Completed P0 + Core P1)**: Model registry, LiteLLM & mock adapters, deterministic capability benchmarks, SQLite + Alembic storage, 5-stage filtering/ranking/fallback, FastAPI gateway & OpenAI subset, Typer CLI & offline demo, regression detection & baselines, OpenTelemetry & redacted logging, Docker packaging.
-- **P2 (Future)**: Web dashboard, Redis distributed routing state, Prometheus/Grafana templates, adaptive production feedback routing, SSE streaming, MCP server, custom benchmark plugins, multi-tenant gateway.
+- **v0.1.0 (Released)**: Model registry, LiteLLM & mock adapters, deterministic capability benchmarks, SQLite + Alembic storage, 5-stage filtering/ranking/fallback, FastAPI gateway & OpenAI subset, Typer CLI & offline demo, regression detection & baselines, OpenTelemetry & redacted logging, Docker packaging, and PyPI release (`llmroute-ai`). See [CHANGELOG.md](CHANGELOG.md).
+- **P2 (Planned)**: Web dashboard, Redis distributed routing state, Prometheus/Grafana templates, adaptive production feedback routing, SSE streaming, MCP server, custom benchmark plugins, multi-tenant gateway.
 
 ## Contributing & License
 
