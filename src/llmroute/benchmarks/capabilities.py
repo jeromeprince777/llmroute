@@ -49,7 +49,10 @@ class BenchmarkSuite(BaseModel):
 
 
 def default_suites_dir() -> Path:
-    """Return the built-in benchmark suites directory relative to the repository/package."""
+    """Return the built-in benchmark suites directory relative to the package or repository."""
+    pkg_candidate = Path(__file__).resolve().parent / "suites"
+    if pkg_candidate.exists():
+        return pkg_candidate
     repo_candidate = Path(__file__).resolve().parents[3] / "benchmarks" / "suites"
     if repo_candidate.exists():
         return repo_candidate
