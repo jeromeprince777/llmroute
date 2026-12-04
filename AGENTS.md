@@ -26,6 +26,7 @@ estimated inference cost, latency, and reliability—producing deterministic, ex
 ## Git & GitHub Workflow
 
 - Follow GitHub Flow with Conventional Commits (`feat(...)`, `fix(...)`, `chore(...)`, `docs(...)`, `test(...)`, `ci(...)`).
-- Never push feature work directly to `main` and never merge pull requests autonomously—leave PRs ready for maintainer review.
+- Never push feature work directly to `main` and never bypass failing CI/security checks.
+- Pull requests may enable GitHub auto-merge (or merge via PR) only when all required CI, Docker, and security status checks pass—never merge if any check fails.
 - Reference GitHub issues (`Closes #<number>`) in PR descriptions.
 - Keep modules cohesive; avoid empty placeholder files or duplicated abstractions.

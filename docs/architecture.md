@@ -1,6 +1,6 @@
 # LLMRoute Architecture
 
-LLMRoute is layered so that deterministic routing policy, capability verification, persistence, and provider transport remain cleanly decoupled.
+LLMRoute is layered so that deterministic routing policy, capability verification, persistence, telemetry, and provider transport remain cleanly decoupled.
 
 ## High-Level Flow
 
@@ -16,16 +16,20 @@ flowchart TD
     Adapter --> Mock["Deterministic Mock Adapter (Offline)"]
     Bench["Benchmark & Probe Engine"] --> Adapter
     Bench --> Storage
+    Telemetry["OpenTelemetry & Redacted Logging"] --> Client
 ```
 
-## Module Responsibilities
+## Module Map
 
-- `src/llmroute/config.py`: Application settings (`pydantic-settings`), localhost-safe server defaults, logging privacy flags, and paid-benchmark authorization guards.
-- `src/llmroute/core/registry.py` *(Issue #2)*: YAML model registry loader/validator keeping `declared_capabilities` separate from `verified_capabilities`.
-- `src/llmroute/providers/` *(Issue #3)*: Unified async protocol, normalized error taxonomy, `LiteLLMAdapter`, and offline `MockProviderAdapter`.
-- `src/llmroute/benchmarks/` *(Issues #4, #11)*: Deterministic capability evaluators, benchmark runner, and regression detector.
-- `src/llmroute/core/policy.py`, `filters.py`, `ranking.py`, `router.py`, `fallback.py` *(Issues #6, #7, #8)*: Five-stage deterministic routing and explainable trace engine.
-- `src/llmroute/storage/` *(Issue #5)*: SQLAlchemy 2.x + Alembic SQLite persistence for benchmark history and routing traces (no raw prompt storage by default).
-- `src/llmroute/api/` *(Issue #9)*: Versioned FastAPI gateway and documented OpenAI-compatible `/v1/chat/completions` subset.
-- `src/llmroute/cli.py` *(Issue #10)*: Typer + Rich CLI and credential-free offline `llmroute demo`.
-- `src/llmroute/telemetry/` *(Issue #12)*: OpenTelemetry spans, operational `/metrics`, and secret-redacted structured logs.
+- `src/llmroute/config.py`: `pydantic-settings` configuration with localhost-safe defaults (`127.0.0.1`), raw prompt logging disabled, and paid benchmarks disabled by default.
+- `src/llmroute/schemas/`: Pydantic v2 contracts for registry profiles, policies, ranking traces, and API payloads.
+- `src/llmroute/core/registry.py`: YAML model registry loader/validator separating `declared_capabilities` from `verified_capabilities`.
+- `src/llmroute/core/policy.py` & `filters.py`: Policy catalog and two-stage deterministic filtering (Stage 1 hard constraints + Stage 2 quality/freshness/reliability thresholds).
+- `src/llmroute/core/ranking.py` & `router.py`: Multi-strategy ranking (`lowest_cost`, `lowest_latency`, `highest_quality`, `balanced`), safe min-max normalization, deterministic tie-breaking, and `RoutingTrace` generation.
+- `src/llmroute/core/fallback.py`: Capability-preserving Stage 5 fallback controller, error classification, budget guard, and structured JSON/Schema output validation.
+- `src/llmroute/providers/`: Unified async `ProviderAdapter`, secret redaction (`redact_secrets`), `LiteLLMAdapter` (with SSRF URL guards), and deterministic `MockProviderAdapter`.
+- `src/llmroute/benchmarks/`: Deterministic probe evaluators, suite loader, async `BenchmarkRunner`, regression detector, and 4-strategy baseline comparison harness.
+- `src/llmroute/storage/` & `migrations/`: SQLAlchemy 2.x ORM, privacy-sanitized repository, and Alembic SQLite migrations.
+- `src/llmroute/api/`: Versioned FastAPI gateway, bearer auth, payload size limits, and OpenAI-compatible `/v1/chat/completions` subset.
+- `src/llmroute/telemetry/`: OpenTelemetry span manager, operational Prometheus/JSON metrics, and secret-redacted JSON log formatter.
+- `src/llmroute/cli.py`: Typer + Rich CLI and offline deterministic `llmroute demo`.
