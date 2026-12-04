@@ -60,6 +60,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/llmroute"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"benchmarks/suites" = "llmroute/benchmarks/suites"
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
