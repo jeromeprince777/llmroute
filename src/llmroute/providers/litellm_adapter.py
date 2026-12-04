@@ -45,6 +45,16 @@ def _validate_api_base(api_base: str | None, deployment_id: str) -> str | None:
             retryable=False,
             deployment_id=deployment_id,
         )
+    hostname = (parsed.hostname or "").lower()
+    if hostname in {"169.254.169.254", "metadata.google.internal"} or hostname.startswith(
+        "169.254."
+    ):
+        raise ProviderError(
+            code=ProviderErrorCode.INVALID_RESPONSE,
+            message="Configured api_base points to a blocked link-local/metadata host.",
+            retryable=False,
+            deployment_id=deployment_id,
+        )
     return api_base
 
 
